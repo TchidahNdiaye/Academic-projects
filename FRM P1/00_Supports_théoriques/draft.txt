@@ -1,0 +1,113 @@
+{
+  "data": {"name": "dataset"},
+  "transform": [
+    {
+      "filter": {
+        "field": "Etape",
+        "oneOf": [
+          "Stock M-1",
+          "Entrées",
+          "Sorties",
+          "Variation commun",
+          "Stock M"
+        ]
+      }
+    },
+    {
+      "aggregate": [
+        {
+          "op": "sum",
+          "field": "Expo",
+          "as": "Valeur"
+        }
+      ],
+      "groupby": ["Etape", "OrdreEtape"]
+    },
+    {
+      "calculate": "datum.Etape === 'Stock M' ? 0 : datum.Valeur",
+      "as": "Contribution"
+    },
+    {
+      "window": [
+        {
+          "op": "sum",
+          "field": "Contribution",
+          "as": "Cumul"
+        }
+      ],
+      "sort": [
+        {
+          "field": "OrdreEtape",
+          "order": "ascending"
+        }
+      ]
+    },
+    {
+      "calculate": "datum.Etape === 'Stock M-1' || datum.Etape === 'Stock M' ? 0 : datum.Cumul - datum.Contribution",
+      "as": "Depart"
+    },
+    {
+      "calculate": "datum.Etape === 'Stock M-1' || datum.Etape === 'Stock M' ? datum.Valeur : datum.Cumul",
+      "as": "Arrivee"
+    },
+    {
+      "calculate": "datum.Etape === 'Stock M-1' || datum.Etape === 'Stock M' ? 'Stock' : datum.Valeur >= 0 ? 'Hausse' : 'Baisse'",
+      "as": "Nature"
+    }
+  ],
+  "mark": {
+    "type": "bar"
+  },
+  "encoding": {
+    "x": {
+      "field": "Etape",
+      "type": "ordinal",
+      "sort": {
+        "field": "OrdreEtape",
+        "order": "ascending"
+      },
+      "axis": {
+        "title": null,
+        "labelAngle": 0,
+        "labelLimit": 160
+      }
+    },
+    "y": {
+      "field": "Depart",
+      "type": "quantitative",
+      "axis": {
+        "title": "Encours"
+      }
+    },
+    "y2": {
+      "field": "Arrivee"
+    },
+    "color": {
+      "field": "Nature",
+      "type": "nominal",
+      "scale": {
+        "domain": ["Stock", "Hausse", "Baisse"],
+        "range": ["#84909B", "#D64545", "#238B57"]
+      },
+      "legend": null
+    },
+    "tooltip": [
+      {
+        "field": "Etape",
+        "type": "nominal",
+        "title": "Étape"
+      },
+      {
+        "field": "Valeur",
+        "type": "quantitative",
+        "title": "Exposition",
+        "format": ",.2f"
+      }
+    ]
+  },
+  "config": {
+    "view": {
+      "stroke": null
+    }
+  }
+}
